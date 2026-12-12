@@ -1,0 +1,8 @@
+path: D:/Downloads/ml_m2_data/pest_yolo
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: cockroach
+  1: mouse
+  2: rat

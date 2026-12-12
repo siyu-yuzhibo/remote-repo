@@ -1,0 +1,44 @@
+# M2 基线统一配置：YOLOv10n + 640 输入 + 清洗后训练集
+# 该文件是第12周基线、第13周模型设计和第14周对比实验的共同数据/预处理契约。
+data: D:/Downloads/ml_m2_data/pest_yolo/dataset_clean.yaml
+test_data: D:/Downloads/ml_m2_data/pest_yolo/dataset_clean.yaml
+test_data_full: D:/Downloads/ml_m2_data/pest_yolo/dataset_testfull.yaml
+
+model: yolov10n.pt
+imgsz: 640
+batch: 16
+epochs: 60
+optimizer: SGD
+lr0: 0.01
+lrf: 0.01
+momentum: 0.937
+weight_decay: 0.0005
+warmup_epochs: 3.0
+patience: 20
+seed: 42
+deterministic: true
+amp: true
+workers: 4
+cache: ram
+
+# 在线数据增强（训练集），验证/测试只做 letterbox
+augment:
+  hsv_h: 0.015
+  hsv_s: 0.5
+  hsv_v: 0.35
+  degrees: 0.0
+  translate: 0.1
+  scale: 0.5
+  shear: 0.0
+  perspective: 0.0005
+  flipud: 0.0
+  fliplr: 0.5
+  mosaic: 1.0
+  mixup: 0.1
+  copy_paste: 0.0
+  close_mosaic: 10
+
+# 评价
+conf: 0.001
+iou: 0.6
+split: test

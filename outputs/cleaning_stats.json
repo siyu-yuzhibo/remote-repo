@@ -1,0 +1,144 @@
+{
+  "source": "D:\\Downloads\\机器学习\\M1-EDA（第12周）\\data\\raw",
+  "output": "D:\\Downloads\\ml_m2_data\\pest_yolo",
+  "scope_note": "仅统计本地已下载图像；未下载标注不计入清洗前样本。",
+  "thresholds": {
+    "min_side_px": 4.0,
+    "max_aspect": 10.0,
+    "duplicate_iou": 0.95,
+    "md5_exact_only": true
+  },
+  "reference_full_annotations": {
+    "images": 52000,
+    "boxes": 79525,
+    "class_boxes": {
+      "cockroach": 40775,
+      "mouse": 23325,
+      "rat": 15425
+    }
+  },
+  "splits": {
+    "train": {
+      "annotation_images": 36800,
+      "not_downloaded": 36175,
+      "local_before": 625,
+      "local_after": 359,
+      "removed_total": 266,
+      "removed_unreadable": 0,
+      "removed_duplicates": 266,
+      "hash_label_conflict_groups": 0,
+      "boxes_before": 1000,
+      "boxes_after": 786,
+      "boxes_on_removed_duplicates": 214,
+      "invalid_boxes_removed": 0,
+      "duplicate_boxes_removed": 0,
+      "box_issues": {},
+      "empty_before": 125,
+      "empty_after": 3,
+      "empty_ratio_after": 0.008356545961002786,
+      "class_boxes_before": {
+        "cockroach": 550,
+        "mouse": 250,
+        "rat": 200
+      },
+      "class_boxes_after": {
+        "cockroach": 447,
+        "mouse": 191,
+        "rat": 148
+      },
+      "imbalance_ratio_after": 3.02027027027027
+    },
+    "val": {
+      "annotation_images": 7500,
+      "not_downloaded": 6875,
+      "local_before": 625,
+      "local_after": 364,
+      "removed_total": 261,
+      "removed_unreadable": 0,
+      "removed_duplicates": 261,
+      "hash_label_conflict_groups": 0,
+      "boxes_before": 1075,
+      "boxes_after": 862,
+      "boxes_on_removed_duplicates": 213,
+      "invalid_boxes_removed": 0,
+      "duplicate_boxes_removed": 0,
+      "box_issues": {},
+      "empty_before": 125,
+      "empty_after": 4,
+      "empty_ratio_after": 0.01098901098901099,
+      "class_boxes_before": {
+        "cockroach": 475,
+        "mouse": 300,
+        "rat": 300
+      },
+      "class_boxes_after": {
+        "cockroach": 399,
+        "mouse": 212,
+        "rat": 251
+      },
+      "imbalance_ratio_after": 1.8820754716981132
+    },
+    "test": {
+      "annotation_images": 7700,
+      "not_downloaded": 7075,
+      "local_before": 625,
+      "local_after": 336,
+      "removed_total": 289,
+      "removed_unreadable": 0,
+      "removed_duplicates": 289,
+      "hash_label_conflict_groups": 0,
+      "boxes_before": 975,
+      "boxes_after": 783,
+      "boxes_on_removed_duplicates": 192,
+      "invalid_boxes_removed": 0,
+      "duplicate_boxes_removed": 0,
+      "box_issues": {},
+      "empty_before": 150,
+      "empty_after": 5,
+      "empty_ratio_after": 0.01488095238095238,
+      "class_boxes_before": {
+        "cockroach": 450,
+        "mouse": 325,
+        "rat": 200
+      },
+      "class_boxes_after": {
+        "cockroach": 379,
+        "mouse": 251,
+        "rat": 153
+      },
+      "imbalance_ratio_after": 2.477124183006536
+    }
+  },
+  "total": {
+    "local_before": 1875,
+    "local_after": 1059,
+    "removed_total": 816,
+    "removal_ratio": 0.4352,
+    "boxes_before": 3050,
+    "boxes_after": 2431,
+    "class_boxes_before": {
+      "cockroach": 1475,
+      "mouse": 875,
+      "rat": 700
+    },
+    "class_boxes_after": {
+      "cockroach": 1225,
+      "mouse": 654,
+      "rat": 552
+    },
+    "empty_ratio_before": 0.21333333333333335,
+    "empty_ratio_after": 0.0113314447592068,
+    "inverse_freq_weights": {
+      "cockroach": 0.6614965986394558,
+      "mouse": 1.2390417940876657,
+      "rat": 1.4679951690821256
+    }
+  },
+  "cross_split_md5_groups": 0,
+  "quality_flags_after": {
+    "low_light_mean_lt_40": 0,
+    "overexposed_mean_gt_220": 0,
+    "blur_lap_lt_50": 192,
+    "note": "质量标记仅记录，不据此删图；模糊阈值 50 为 M1 参考阈值。"
+  }
+}
