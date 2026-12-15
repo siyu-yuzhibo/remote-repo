@@ -1,0 +1,216 @@
+# M4 对比实验与初步调参统一配置（第14周）
+# 数据、划分、预处理、增强、评估口径与 M2/M3 完全一致；只改变“模型”和“单个调参因子”。
+common:
+  data: D:/Downloads/ml_m2_data/pest_yolo/dataset_clean.yaml
+  test_images: D:/Downloads/ml_m2_data/pest_yolo/images/test
+  project: D:/Downloads/ml_m4_data/runs
+  out: D:/Downloads/ml_m4_data/outputs
+  imgsz: 640
+  seed: 42
+  deterministic: true
+  cache: disk
+  close_mosaic: 10
+  workers: 4
+  eval_conf: 0.001
+  eval_iou: 0.6
+  fps_n: 60
+  augment:
+    hsv_h: 0.015
+    hsv_s: 0.5
+    hsv_v: 0.35
+    degrees: 0.0
+    translate: 0.1
+    scale: 0.5
+    shear: 0.0
+    perspective: 0.0005
+    flipud: 0.0
+    fliplr: 0.5
+    mosaic: 1.0
+    mixup: 0.1
+    copy_paste: 0.0
+
+# 每组实验只改一个因子（除显存所迫的 batch 外），其余继承该模型 M3 初始配置。
+experiments:
+
+  b0_yolov10n_e60_m2:
+    display: YOLOv10n
+    tag: B0-M2
+    group: 基线
+    parent: M2基线
+    change: "—（M2 原始基线，60 epoch）"
+    rationale: "M2 基线，作为所有对比的参照与下限"
+    reuse: D:/Downloads/ml_m2_data/outputs/baseline_metrics.json
+    reuse_kind: M2
+    weights: D:/Downloads/机器学习/M2-清洗与基线（第12周）/yolov10n.pt
+
+  b0_yolov10n_e20:
+    display: YOLOv10n
+    tag: B0-20
+    group: 对照
+    parent: M2基线
+    change: "epoch 60→20（与候选同预算）"
+    rationale: "M2 基线是 60 epoch，与候选 20 epoch 不同预算；补同预算对照，避免把预算差当成结构差"
+    weights: D:/Downloads/机器学习/M2-清洗与基线（第12周）/yolov10n.pt
+    batch: 16
+    optimizer: SGD
+    lr0: 0.01
+    lrf: 0.01
+    momentum: 0.937
+    weight_decay: 0.0005
+    amp: true
+    workers: 4
+    epochs: 20
+
+  c1_yolov10s_e20_init:
+    display: YOLOv10s
+    tag: C1-init
+    group: 初始
+    parent: M3
+    change: "—（M3 初始配置，20 epoch）"
+    rationale: "M3 已完成的初始训练，作为 C1 调参前基线"
+    reuse: D:/Downloads/ml_m3_data/outputs/c1_yolov10s_metrics.json
+    reuse_kind: M3
+    weights: D:/Downloads/ml_m3_data/weights/yolov10s.pt
+    batch: 16
+    optimizer: SGD
+    lr0: 0.01
+    lrf: 0.01
+    momentum: 0.937
+    weight_decay: 0.0005
+    amp: true
+    workers: 4
+    epochs: 20
+
+  c1_yolov10s_e40_cos:
+    display: YOLOv10s
+    tag: C1-T1
+    group: 调参
+    parent: c1_yolov10s_e20_init
+    change: "epoch 20→40，cos_lr=False→True（余弦退火）"
+    rationale: "M3 中 C1 的 best epoch=18/20、mAP50-95 曲线仍在上升；359 帧小数据需要更长日程，余弦退火让末期学习率平滑衰减，减少末期震荡"
+    weights: D:/Downloads/ml_m3_data/weights/yolov10s.pt
+    batch: 16
+    optimizer: SGD
+    lr0: 0.01
+    lrf: 0.01
+    momentum: 0.937
+    weight_decay: 0.0005
+    amp: true
+    workers: 4
+    epochs: 40
+    cos_lr: true
+
+  c1_yolov10s_e20_lr002:
+    display: YOLOv10s
+    tag: C1-T2
+    group: 调参
+    parent: c1_yolov10s_e20_init
+    change: "lr0 0.01→0.02（其余同初始）"
+    rationale: "20 epoch 短预算下线性衰减，前期有效步长偏小；参考 Ultralytics 默认 lr0=0.01 与短日程调参经验，尝试把初始学习率加倍以加速收敛，同时保留 3 epoch warmup 防发散"
+    weights: D:/Downloads/ml_m3_data/weights/yolov10s.pt
+    batch: 16
+    optimizer: SGD
+    lr0: 0.02
+    lrf: 0.01
+    momentum: 0.937
+    weight_decay: 0.0005
+    amp: true
+    workers: 4
+    epochs: 20
+    cos_lr: false
+
+  c2_yolov8s_e20_init:
+    display: YOLOv8s
+    tag: C2-init
+    group: 初始
+    parent: M3
+    change: "—（M3 初始配置，20 epoch）"
+    rationale: "M3 已完成的初始训练，作为 C2 调参前基线"
+    reuse: D:/Downloads/ml_m3_data/outputs/c2_yolov8s_metrics.json
+    reuse_kind: M3
+    weights: D:/Downloads/ml_m3_data/weights/yolov8s.pt
+    batch: 16
+    optimizer: SGD
+    lr0: 0.01
+    lrf: 0.01
+    momentum: 0.937
+    weight_decay: 0.0005
+    amp: true
+    workers: 4
+    epochs: 20
+
+  c2_yolov8s_e40:
+    display: YOLOv8s
+    tag: C2-T1
+    group: 调参
+    parent: c2_yolov8s_e20_init
+    change: "epoch 20→40（其余同初始）"
+    rationale: "M3 中 C2 的 best epoch=20/20，说明 20 epoch 尚未走完退火日程；延长到 40 epoch 让学习率完整退火，检验 mAP50-95 是否还有提升空间"
+    weights: D:/Downloads/ml_m3_data/weights/yolov8s.pt
+    batch: 16
+    optimizer: SGD
+    lr0: 0.01
+    lrf: 0.01
+    momentum: 0.937
+    weight_decay: 0.0005
+    amp: true
+    workers: 4
+    epochs: 40
+    cos_lr: false
+
+  c2_yolov8s_e20_img800:
+    display: YOLOv8s
+    tag: C2-T2
+    group: 调参
+    parent: c2_yolov8s_e20_init
+    change: "imgsz 640→800（batch 16→8 以适配 8 GB 显存）"
+    rationale: "M1 抽样显示 58.9% 标注框为 COCO 小目标（蟑螂 100% 小目标），而原图 640×480 经 letterbox 后小目标像素很少；提高输入分辨率可保留更多小目标细节。8 GB 显存下 batch 减半，属为显存所迫的伴随变量，结果解释时须保留"
+    weights: D:/Downloads/ml_m3_data/weights/yolov8s.pt
+    batch: 8
+    optimizer: SGD
+    lr0: 0.01
+    lrf: 0.01
+    momentum: 0.937
+    weight_decay: 0.0005
+    amp: true
+    workers: 4
+    epochs: 20
+    imgsz: 800
+
+  c3_rtdetr_l_e20_init:
+    display: RT-DETR-L
+    tag: C3-init
+    group: 初始
+    parent: M3
+    change: "—（M3 初始配置，20 epoch）"
+    rationale: "M3 已完成的初始训练，作为 C3 调参前基线"
+    reuse: D:/Downloads/ml_m3_data/outputs/c3_rtdetr_l_metrics.json
+    reuse_kind: M3
+    weights: D:/Downloads/ml_m3_data/weights/rtdetr-l.pt
+    batch: 4
+    optimizer: AdamW
+    lr0: 0.0001
+    lrf: 0.01
+    momentum: 0.9
+    weight_decay: 0.0001
+    amp: false
+    workers: 2
+    epochs: 20
+
+  c3_rtdetr_l_e40:
+    display: RT-DETR-L
+    tag: C3-T1
+    group: 调参
+    parent: c3_rtdetr_l_e20_init
+    change: "epoch 20→40（其余同初始）"
+    rationale: "M3 中 C3 的 mAP 曲线仍在上升、明显未收敛；RT-DETR 官方配方为 72 epoch，学习率 1e-4/AdamW 已是官方值，先在不改优化器的前提下把日程加倍到 40 epoch，检验低分是否主要来自训练不足"
+    weights: D:/Downloads/ml_m3_data/weights/rtdetr-l.pt
+    batch: 4
+    optimizer: AdamW
+    lr0: 0.0001
+    lrf: 0.01
+    momentum: 0.9
+    weight_decay: 0.0001
+    amp: false
+    workers: 2
+    epochs: 40
