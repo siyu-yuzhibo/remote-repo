@@ -1,0 +1,95 @@
+# M5 训练期优化配置（第14周）
+# 基准：M4 对比实验最优单模型 C2-T1（YOLOv8s，40 epoch，640，batch16，SGD lr0=0.01 线性退火，
+#       去重测试集 mAP50=99.39%、mAP50-95=72.32%、F1=98.58%）。
+# 对照线索：C2-T2（imgsz=800、batch=8、20 epoch）mAP50-95=72.20% 与 C2-T1 几乎持平，mAP50=99.67%、
+#       F1=99.52%、R=99.13% 更高，且 best epoch=20/20 仍在上升（见 M4 表3-2/图5-2）。
+# 公平性：数据、划分、预处理、增强（除非被优化的因子）、评估口径（conf=0.001、IoU=0.6）、seed=42 均与 M2/M3/M4 相同。
+common:
+  data: D:/Downloads/ml_m2_data/pest_yolo/dataset_clean.yaml
+  test_images: D:/Downloads/ml_m2_data/pest_yolo/images/test
+  project: D:/Downloads/ml_m5_data/runs
+  out: D:/Downloads/ml_m5_data/outputs
+  imgsz: 640
+  seed: 42
+  deterministic: true
+  cache: disk
+  close_mosaic: 10
+  workers: 4
+  eval_conf: 0.001
+  eval_iou: 0.6
+  fps_n: 60
+  augment:
+    hsv_h: 0.015
+    hsv_s: 0.5
+    hsv_v: 0.35
+    degrees: 0.0
+    translate: 0.1
+    scale: 0.5
+    shear: 0.0
+    perspective: 0.0005
+    flipud: 0.0
+    fliplr: 0.5
+    mosaic: 1.0
+    mixup: 0.1
+    copy_paste: 0.0
+
+experiments:
+
+  c2_t1:
+    display: YOLOv8s
+    tag: C2-T1
+    group: 参考
+    parent: —
+    change: "M4 最优配置（40 ep / 640 / batch16 / SGD 0.01 / 线性退火）"
+    rationale: "M4 对比实验最优单模型（mAP50-95=72.32%），作为所有优化的共同基准；直接复用 M4 指标与权重，不重复训练"
+    reuse: D:/Downloads/ml_m4_data/outputs/c2_yolov8s_e40_metrics.json
+    reuse_kind: M4
+    weights: D:/Downloads/ml_m4_data/runs/c2_yolov8s_e40/weights/best.pt
+    batch: 16
+    optimizer: SGD
+    lr0: 0.01
+    lrf: 0.01
+    momentum: 0.937
+    weight_decay: 0.0005
+    amp: true
+    workers: 4
+    epochs: 40
+
+  o1_c2_e40_cos:
+    display: YOLOv8s
+    tag: O1-cos
+    group: 优化
+    parent: C2-T1
+    change: "学习率调度：线性退火 → 余弦退火（cos_lr=True，其余同 C2-T1）"
+    rationale: "C2-T1 的验证 mAP50-95 在 epoch 22 达到 0.751 后震荡回落（epoch 40 为 0.716），提示线性退火后期学习率仍偏大、后期震荡；M4 中 C1-T1 用余弦退火取得 +1.64pp，说明平滑衰减在该小数据上有效。本周把同一调度迁移到最优模型，检验是否稳定后期精度"
+    weights: D:/Downloads/ml_m3_data/weights/yolov8s.pt
+    batch: 16
+    optimizer: SGD
+    lr0: 0.01
+    lrf: 0.01
+    momentum: 0.937
+    weight_decay: 0.0005
+    amp: true
+    workers: 4
+    epochs: 40
+    cos_lr: true
+
+  o2_c2_e40_img800:
+    display: YOLOv8s
+    tag: O2-800-40ep
+    group: 优化
+    parent: C2-T2
+    change: "迭代轮数 20→40（imgsz=800、batch=8，其余同 C2-T2）"
+    rationale: "M4 中 C2-T2（YOLOv8s，800 输入 20 epoch，batch8）测试集 mAP50-95=72.20%，与 40 epoch 640 的 C2-T1（72.32%）几乎持平，mAP50=99.67%、F1=99.52%、R=99.13% 更高，但 best epoch=20/20 说明 20 epoch 日程未走完、曲线仍在上升；M1 显示 58.9% 标注框为小目标（蟑螂 100%）。将 800 输入日程延长到 40 epoch，检验高分辨率路线在充分训练后能否超过 C2-T1"
+    weights: D:/Downloads/ml_m3_data/weights/yolov8s.pt
+    batch: 8
+    optimizer: SGD
+    lr0: 0.01
+    lrf: 0.01
+    momentum: 0.937
+    weight_decay: 0.0005
+    amp: true
+    workers: 4
+    epochs: 40
+    imgsz: 800
+    cos_lr: false

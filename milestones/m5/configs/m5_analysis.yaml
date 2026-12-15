@@ -1,0 +1,81 @@
+# M5 失败归因分析配置：待分析模型（M4 初始/调参最优、M5 优化后、WBF 融合）
+# 预测口径：conf=0.001、IoU(NMS)=0.6、max_det=300（AP 评估）；错误归类统计取 conf>=0.25、匹配 IoU=0.5
+data:
+  yaml: D:/Downloads/ml_m2_data/pest_yolo/dataset_clean.yaml
+  test_images: D:/Downloads/ml_m2_data/pest_yolo/images/test
+  labels: D:/Downloads/ml_m2_data/pest_yolo/labels/test
+eval:
+  conf: 0.001
+  iou_nms: 0.6
+  max_det: 300
+  iou_match: 0.5
+
+models:
+  b0_m2:
+    tag: B0-M2
+    role: M2 基线
+    imgsz: 640
+    weights: D:/Downloads/ml_m2_data/runs/baseline_yolov10n_s42/weights/best.pt
+  c1_init:
+    tag: C1-init
+    role: M4 初始
+    imgsz: 640
+    weights: D:/Downloads/ml_m3_data/runs/c1_yolov10s/weights/best.pt
+  c1_t1:
+    tag: C1-T1
+    role: M4 调参（次优）
+    imgsz: 640
+    weights: D:/Downloads/ml_m4_data/runs/c1_yolov10s_e40_cos/weights/best.pt
+  c1_t2:
+    tag: C1-T2
+    role: M4 负向调参案例
+    imgsz: 640
+    weights: D:/Downloads/ml_m4_data/runs/c1_yolov10s_e20_lr002/weights/best.pt
+  c2_init:
+    tag: C2-init
+    role: M4 初始
+    imgsz: 640
+    weights: D:/Downloads/ml_m3_data/runs/c2_yolov8s/weights/best.pt
+  c2_t1:
+    tag: C2-T1
+    role: M4 最优/优化基准
+    imgsz: 640
+    weights: D:/Downloads/ml_m4_data/runs/c2_yolov8s_e40/weights/best.pt
+  c2_t2:
+    tag: C2-T2
+    role: M4 高分辨率/混杂调参案例
+    imgsz: 800
+    weights: D:/Downloads/ml_m4_data/runs/c2_yolov8s_e20_img800/weights/best.pt
+  c3_init:
+    tag: C3-init
+    role: M4 初始（低分案例）
+    imgsz: 640
+    weights: D:/Downloads/ml_m3_data/runs/c3_rtdetr_l/weights/best.pt
+  c3_t1:
+    tag: C3-T1
+    role: M4 调参（低分案例）
+    imgsz: 640
+    weights: D:/Downloads/ml_m4_data/runs/c3_rtdetr_l_e40/weights/best.pt
+  o1_cos:
+    tag: O1-cos
+    role: M5 训练优化（余弦退火）
+    imgsz: 640
+    weights: D:/Downloads/ml_m5_data/runs/o1_c2_e40_cos/weights/best.pt
+  o2_800:
+    tag: O2-800-40ep
+    role: M5 训练优化（800 输入 40 epoch）
+    imgsz: 800
+    weights: D:/Downloads/ml_m5_data/runs/o2_c2_e40_img800/weights/best.pt
+  wbf_c1:
+    tag: WBF-C2T1C1T1
+    role: M5 推理优化（跨模型族 WBF）
+    imgsz: 640
+    preds_json: D:/Downloads/ml_m5_data/preds/WBF-C2T1C1T1_preds.json
+  wbf_hr:
+    tag: WBF-C2T1C2T2
+    role: M5 推理优化（跨分辨率 WBF）
+    imgsz: 640
+    preds_json: D:/Downloads/ml_m5_data/preds/WBF-C2T1C2T2_preds.json
+
+# 图表使用的模型顺序（06_make_figures.py）
+plot_models: [b0_m2, c1_t1, c2_t1, c2_t2, c3_t1, o1_cos, o2_800, wbf_c1, wbf_hr]

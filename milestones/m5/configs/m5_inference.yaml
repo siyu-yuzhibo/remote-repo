@@ -1,0 +1,58 @@
+# M5 推理期优化配置（第14周）：多分辨率扫描、TTA、WBF 模型融合（两组）
+# 全部复用 M4 已训练权重，不改变训练数据/预处理/评估口径（conf=0.001，IoU=0.6，同一测试集 336 帧）
+data:
+  yaml: D:/Downloads/ml_m2_data/pest_yolo/dataset_clean.yaml
+  test_images: D:/Downloads/ml_m2_data/pest_yolo/images/test
+  labels: D:/Downloads/ml_m2_data/pest_yolo/labels/test
+
+eval:
+  conf: 0.001
+  iou_nms: 0.6
+  max_det: 300
+  iou_match: 0.5
+
+single_models:
+  c2_t1:
+    tag: C2-T1
+    weights: D:/Downloads/ml_m4_data/runs/c2_yolov8s_e40/weights/best.pt
+    imgsz: 640
+    ultralytics_metrics: D:/Downloads/ml_m4_data/outputs/c2_yolov8s_e40_metrics.json
+  c1_t1:
+    tag: C1-T1
+    weights: D:/Downloads/ml_m4_data/runs/c1_yolov10s_e40_cos/weights/best.pt
+    imgsz: 640
+    ultralytics_metrics: D:/Downloads/ml_m4_data/outputs/c1_yolov10s_e40_cos_metrics.json
+  c2_t2:
+    tag: C2-T2
+    weights: D:/Downloads/ml_m4_data/runs/c2_yolov8s_e20_img800/weights/best.pt
+    imgsz: 800
+    ultralytics_metrics: D:/Downloads/ml_m4_data/outputs/c2_yolov8s_e20_img800_metrics.json
+
+# WBF 加权框融合：权重按各自验证集 mAP50-95 归一化（不看测试集）
+ensembles:
+  - tag: WBF-C2T1C1T1
+    display: WBF(C2-T1+C1-T1)
+    models: [c2_t1, c1_t1]
+    weights: auto
+    iou_thr: 0.55
+    note: "跨模型族融合：C2-T1（YOLOv8s，640）+ C1-T1（YOLOv10s，640），不重新训练"
+  - tag: WBF-C2T1C2T2
+    display: WBF(C2-T1+C2-T2)
+    models: [c2_t1, c2_t2]
+    weights: auto
+    iou_thr: 0.55
+    note: "跨分辨率融合：C2-T1（YOLOv8s，640）+ C2-T2（YOLOv8s，800），不重新训练"
+
+# TTA：Ultralytics val(augment=True)（多尺度+翻转平均），权重为 M4 最优 C2-T1
+tta:
+  tag: TTA-C2T1
+  weights: D:/Downloads/ml_m4_data/runs/c2_yolov8s_e40/weights/best.pt
+  imgsz: 640
+  project: D:/Downloads/ml_m5_data/runs
+
+# 推理分辨率扫描：同一 best.pt 只改推理 imgsz（不重新训练）
+multires:
+  tag: MR-C2T1
+  weights: D:/Downloads/ml_m4_data/runs/c2_yolov8s_e40/weights/best.pt
+  sizes: [640, 768, 800, 960]
+  project: D:/Downloads/ml_m5_data/runs
